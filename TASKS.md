@@ -612,23 +612,43 @@ GET    /diagnose                # CourseScheduler.diagnose() findings
 
 ---
 
-## Phase 5 — Dashboard/UI (Future)
+## Phase 5 — Dashboard/UI
 
-**Not started yet.** To be done after Phase 4 is stable.
+**In progress.** Implemented as a static vanilla-JS GUI in `static/index.html`
+(mounted by `main.py`, no build step) rather than React/Next.js.
 
-Goals:
-- React/Next.js dashboard
+Done:
+- Tabbed UI: Jadwal, Enrollment, Data, Diagnosa
 - CRUD for courses, lecturers, rooms, student groups
-- Trigger scheduler via UI
-- Visualize schedule output
+- Lecturer availability editor
+- Trigger scheduler + weekly schedule board + dropped-course diagnosis
+- Enrollment tab: course↔group (`/enrollments`) and course↔lecturer
+  (`/assignments`) relationship panels
+
+### 5.1 Search enrollment tabs by lecturer & student group
+
+**Done.** The Enrollment tab's single search box filters BOTH relationship
+panels. Matching is case-insensitive and tokenized (split on whitespace, every
+token must appear — AND semantics), so multi-word queries narrow:
+
+- **Peserta Mata Kuliah** → course name/id, group id, program, cohort,
+  `program+cohort` (e.g. `IF2023`)
+- **Penugasan Dosen** → course name/id, lecturer id/name
+
+Each panel filters on its own relationship dimensions (no cross-panel join);
+empty results render a `Tidak ada hasil` row and the header count is the
+filtered total. Spec: [PRD.md §23](PRD.md).
+
+**Commit point**: `feat: search enrollment tab by lecturer and student group`
 
 ---
 
 ## Current Status
 
 **Phase**: Phase 1-4 complete (data modeling, CP-SAT engine, testing,
-database & API).
-**Next**: Phase 5 — dashboard/UI
+database & API). Phase 5 in progress (static GUI: tabs, CRUD, enrollment
+search).
+**Next**: finish Phase 5 — richer schedule visualization, remaining polish.
 
 ---
 

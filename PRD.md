@@ -774,3 +774,36 @@ And:
         → determines the candidate timetable position
 
 This separation should be preserved throughout the database design, backend logic, and scheduling algorithm.
+
+---
+
+# 23. Enrollment Search (Phase 5 UI)
+
+The Enrollment tab (`static/index.html`) shows two relationship panels:
+
+    Peserta Mata Kuliah   → course ↔ student group
+    Penugasan Dosen       → course ↔ lecturer
+
+A single search box filters BOTH panels. Matching is case-insensitive and
+tokenized: the query is split on whitespace and every token must appear in the
+row's searchable haystack (AND semantics). Multi-word queries therefore narrow
+the result set rather than broaden it.
+
+Per-panel haystack:
+
+    Peserta Mata Kuliah   → course name, course id, group id, program,
+                            cohort, "<program><cohort>" (e.g. IF2023)
+    Penugasan Dosen       → course name, course id, lecturer id, lecturer name
+
+Examples:
+
+    "IF-3"      → enrollments of student group IF-3
+    "IF 2023"   → enrollments in the IF 2023 cohort
+    "D005"      → courses taught by lecturer D005
+    "Budi"      → courses taught by any lecturer named Budi
+    "basis"     → any row in either panel whose course name contains "basis"
+
+The box filters each panel on its own relationship dimensions; it does NOT
+join the panels (a lecturer query does not pull that lecturer's courses into
+the enrollment panel). When nothing matches, each panel renders a
+`Tidak ada hasil` row, and its header count reflects the filtered total.

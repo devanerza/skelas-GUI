@@ -14,8 +14,8 @@ Full details in [PRD.md](PRD.md), execution plan in [TASKS.md](TASKS.md).
 | 1 | Data modeling & input validation | Done |
 | 2 | Scheduling engine (CP-SAT) | Done |
 | 3 | Testing & validation | Done |
-| 4 | Database & API | Not started |
-| 5 | Dashboard/UI | Not started |
+| 4 | Database & API | Done |
+| 5 | Dashboard/UI | In progress |
 
 ---
 
@@ -38,6 +38,37 @@ because code and tests depend on them.
 
 ---
 
+## Dashboard / UI
+
+Static vanilla-JS GUI in `static/index.html`, mounted by [main.py](main.py) —
+no build step. Run the API and open the app:
+
+```bash
+uvicorn main:app --reload     # http://127.0.0.1:8000
+```
+
+Four tabs: **Jadwal** (run scheduler, weekly board, validate), **Enrollment**
+(course↔group and course↔lecturer relationships), **Data** (CRUD + lecturer
+availability editor), **Diagnosa** (dropped-course cards + suggestions).
+
+### Enrollment search — by lecturer & student group
+
+A single search box filters BOTH Enrollment panels. Matching is
+case-insensitive and tokenized: the query splits on whitespace and every token
+must appear (AND), so multi-word queries narrow rather than broaden.
+
+| Panel | Searchable fields |
+|---|---|
+| Peserta Mata Kuliah | course name, course id, group id, program, cohort, `program+cohort` (`IF2023`) |
+| Penugasan Dosen | course name, course id, lecturer id, lecturer name |
+
+Examples: `IF-3` → that student group; `IF 2023` → that cohort; `D005` or
+`Budi` → that lecturer's courses; `basis` → any course containing "basis".
+Each panel filters on its own relationship dimensions (no cross-panel join);
+empty results render a `Tidak ada hasil` row. Spec: [PRD.md §23](PRD.md).
+
+---
+
 ## Structure
 
 ```
@@ -48,6 +79,8 @@ because code and tests depend on them.
 │   ├── data_loader.py     # load + lookup maps
 │   ├── scheduler.py       # CP-SAT engine
 │   └── utils.py           # consecutive slot block generator
+├── main.py                # FastAPI app + API routes
+├── static/index.html      # Phase 5 GUI (tabs, CRUD, enrollment search)
 ├── tests/
 │   ├── test_scheduler.py  # 15 unit tests
 │   ├── benchmark.py       # deterministic benchmark

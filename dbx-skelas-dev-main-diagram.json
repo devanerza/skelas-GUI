@@ -1,0 +1,684 @@
+{
+  "meta": {
+    "connectionName": "skelas-dev",
+    "database": "main",
+    "schema": "main",
+    "mode": "table",
+    "exportedAt": "2026-10-13T14:02:58.131Z"
+  },
+  "tables": [
+    {
+      "name": "course_enrollments",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "course_id",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "name": "group_id",
+          "dataType": "TEXT",
+          "nullable": true,
+          "primaryKey": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_0",
+          "column": "group_id",
+          "refTable": "student_groups",
+          "refColumn": "id"
+        },
+        {
+          "name": "fk_1",
+          "column": "course_id",
+          "refTable": "courses",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
+      "name": "courses",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "TEXT",
+          "nullable": true,
+          "primaryKey": true
+        },
+        {
+          "name": "code",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "name",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "curriculum_semester",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "credits",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "room_type_required",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "lecturer_availability",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "lecturer_id",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "name": "day",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "name": "slot",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_0",
+          "column": "lecturer_id",
+          "refTable": "lecturers",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
+      "name": "lecturers",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "TEXT",
+          "nullable": true,
+          "primaryKey": true
+        },
+        {
+          "name": "name",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "rooms",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "TEXT",
+          "nullable": true,
+          "primaryKey": true
+        },
+        {
+          "name": "name",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "type",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "capacity",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "schedule_dropped",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "INTEGER",
+          "nullable": true,
+          "primaryKey": true
+        },
+        {
+          "name": "schedule_id",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "course_id",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "course_code",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "course_name",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "reason",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "credits",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "room_type_required",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "rooms",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "lecturers",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "student_groups",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "suggestion",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_0",
+          "column": "course_id",
+          "refTable": "courses",
+          "refColumn": "id"
+        },
+        {
+          "name": "fk_1",
+          "column": "schedule_id",
+          "refTable": "schedules",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
+      "name": "schedule_entries",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "INTEGER",
+          "nullable": true,
+          "primaryKey": true
+        },
+        {
+          "name": "schedule_id",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "course_id",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "course_code",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "course_name",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "lecturer",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "lecturer_ids",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "student_groups",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "room",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "day",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "start_slot",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "end_slot",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "time",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_0",
+          "column": "course_id",
+          "refTable": "courses",
+          "refColumn": "id"
+        },
+        {
+          "name": "fk_1",
+          "column": "schedule_id",
+          "refTable": "schedules",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
+      "name": "schedules",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "INTEGER",
+          "nullable": true,
+          "primaryKey": true
+        },
+        {
+          "name": "status",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "solve_time",
+          "dataType": "REAL",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "message",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "student_groups",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "TEXT",
+          "nullable": true,
+          "primaryKey": true
+        },
+        {
+          "name": "program",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "cohort",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "semester",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "teaching_assignments",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "course_id",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "name": "lecturer_id",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "name": "needs_review",
+          "dataType": "INTEGER",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_0",
+          "column": "lecturer_id",
+          "refTable": "lecturers",
+          "refColumn": "id"
+        },
+        {
+          "name": "fk_1",
+          "column": "course_id",
+          "refTable": "courses",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
+      "name": "time_slots",
+      "schema": "main",
+      "columns": [
+        {
+          "name": "slot",
+          "dataType": "INTEGER",
+          "nullable": true,
+          "primaryKey": true
+        },
+        {
+          "name": "start",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "end",
+          "dataType": "TEXT",
+          "nullable": false,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": []
+    }
+  ],
+  "relationships": [
+    {
+      "id": "course_enrollments:fk_0:group_id:student_groups:id",
+      "name": "fk_0",
+      "kind": "foreign-key",
+      "sourceTable": "course_enrollments",
+      "sourceColumn": "group_id",
+      "targetTable": "student_groups",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "course_enrollments:fk_1:course_id:courses:id",
+      "name": "fk_1",
+      "kind": "foreign-key",
+      "sourceTable": "course_enrollments",
+      "sourceColumn": "course_id",
+      "targetTable": "courses",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "lecturer_availability:fk_0:lecturer_id:lecturers:id",
+      "name": "fk_0",
+      "kind": "foreign-key",
+      "sourceTable": "lecturer_availability",
+      "sourceColumn": "lecturer_id",
+      "targetTable": "lecturers",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "schedule_dropped:fk_0:course_id:courses:id",
+      "name": "fk_0",
+      "kind": "foreign-key",
+      "sourceTable": "schedule_dropped",
+      "sourceColumn": "course_id",
+      "targetTable": "courses",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "schedule_dropped:fk_1:schedule_id:schedules:id",
+      "name": "fk_1",
+      "kind": "foreign-key",
+      "sourceTable": "schedule_dropped",
+      "sourceColumn": "schedule_id",
+      "targetTable": "schedules",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "schedule_entries:fk_0:course_id:courses:id",
+      "name": "fk_0",
+      "kind": "foreign-key",
+      "sourceTable": "schedule_entries",
+      "sourceColumn": "course_id",
+      "targetTable": "courses",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "schedule_entries:fk_1:schedule_id:schedules:id",
+      "name": "fk_1",
+      "kind": "foreign-key",
+      "sourceTable": "schedule_entries",
+      "sourceColumn": "schedule_id",
+      "targetTable": "schedules",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "teaching_assignments:fk_0:lecturer_id:lecturers:id",
+      "name": "fk_0",
+      "kind": "foreign-key",
+      "sourceTable": "teaching_assignments",
+      "sourceColumn": "lecturer_id",
+      "targetTable": "lecturers",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "teaching_assignments:fk_1:course_id:courses:id",
+      "name": "fk_1",
+      "kind": "foreign-key",
+      "sourceTable": "teaching_assignments",
+      "sourceColumn": "course_id",
+      "targetTable": "courses",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "inferred:schedule_dropped:schedule_id:schedule_dropped:id",
+      "name": "schedule_dropped_schedule_id_schedule_dropped_id",
+      "kind": "inferred",
+      "sourceTable": "schedule_dropped",
+      "sourceColumn": "schedule_id",
+      "targetTable": "schedule_dropped",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "inferred:schedule_dropped:course_id:course_enrollments:course_id",
+      "name": "schedule_dropped_course_id_course_enrollments_course_id",
+      "kind": "inferred",
+      "sourceTable": "schedule_dropped",
+      "sourceColumn": "course_id",
+      "targetTable": "course_enrollments",
+      "targetColumn": "course_id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "inferred:schedule_entries:schedule_id:schedule_dropped:id",
+      "name": "schedule_entries_schedule_id_schedule_dropped_id",
+      "kind": "inferred",
+      "sourceTable": "schedule_entries",
+      "sourceColumn": "schedule_id",
+      "targetTable": "schedule_dropped",
+      "targetColumn": "id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    },
+    {
+      "id": "inferred:schedule_entries:course_id:course_enrollments:course_id",
+      "name": "schedule_entries_course_id_course_enrollments_course_id",
+      "kind": "inferred",
+      "sourceTable": "schedule_entries",
+      "sourceColumn": "course_id",
+      "targetTable": "course_enrollments",
+      "targetColumn": "course_id",
+      "sourceCardinality": "N",
+      "targetCardinality": "1"
+    }
+  ],
+  "positions": {
+    "course_enrollments": {
+      "x": 792,
+      "y": 387.99999999999994
+    },
+    "courses": {
+      "x": 1182,
+      "y": 691.3333333333333
+    },
+    "student_groups": {
+      "x": 1182,
+      "y": 346.66666666666663
+    },
+    "lecturer_availability": {
+      "x": 792,
+      "y": 12
+    },
+    "lecturers": {
+      "x": 1182,
+      "y": 173.33333333333326
+    },
+    "rooms": {
+      "x": 12,
+      "y": 48.5333333333333
+    },
+    "schedule_dropped": {
+      "x": 402,
+      "y": 497.33333333333326
+    },
+    "schedule_entries": {
+      "x": 12,
+      "y": 448.5333333333333
+    },
+    "schedules": {
+      "x": 792,
+      "y": 552
+    },
+    "teaching_assignments": {
+      "x": 792,
+      "y": 199.99999999999994
+    },
+    "time_slots": {
+      "x": 12,
+      "y": 260.5333333333333
+    }
+  },
+  "layers": [],
+  "customRelationships": [],
+  "matchConfirms": [],
+  "matchIgnores": []
+}

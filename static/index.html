@@ -35,7 +35,8 @@ body{
   display:flex;
   flex-direction:column;
 }
-:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.tab:focus-visible{outline-color:var(--mustard)}
 button{font:inherit;cursor:pointer}
 
 /* ------------------------------------------------ masthead */
@@ -411,6 +412,19 @@ tbody tr:hover{background:rgba(227,166,47,.12)}
 .finding .f-meta .tag{margin-right:4px}
 .btn:disabled{opacity:.6;cursor:progress}
 .hint{font-family:var(--mono);font-size:12.5px;color:#5A615D}
+.search-input{
+  border:2px solid var(--ink);border-radius:4px;
+  padding:11px 14px;font:inherit;background:var(--card);color:var(--ink);
+  min-width:240px;
+}
+.search-input::placeholder{color:#5A615D;opacity:1}
+.btn .spin{
+  display:inline-block;width:13px;height:13px;margin-right:7px;
+  border:2px solid transparent;border-top-color:currentColor;
+  border-radius:50%;vertical-align:-2px;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
 .toolbar-message{
   width:100%;margin-top:8px;
   font-family:var(--mono);font-size:12.5px;color:var(--brick);
@@ -498,7 +512,7 @@ footer{
         <p class="page-sub">Hubungan mata kuliah — kelompok mahasiswa — dosen</p>
       </div>
       <div class="actions">
-        <input type="search" id="enroll-search" placeholder="Cari mata kuliah…" class="search-input">
+        <input type="search" id="enroll-search" placeholder="Cari mata kuliah, dosen, atau kelompok…" class="search-input" aria-label="Cari mata kuliah, dosen, atau kelompok mahasiswa">
       </div>
     </div>
 
@@ -703,7 +717,10 @@ async function loadSchedule() {
 
 async function runSchedule() {
   const btns = [$("btn-run"), $("btn-rerun")];
+  const runBtn = $("btn-run");
+  const runLabel = runBtn.textContent;
   btns.forEach(b => b.disabled = true);
+  runBtn.innerHTML = '<i class="spin"></i>Menyusun…';
   hideMsg("jadwal-message"); hideMsg("diagnose-message");
   showMsg("jadwal-message",
           "Menyelesaikan model CP-SAT (maks 30 detik)…", false);
@@ -716,6 +733,7 @@ async function runSchedule() {
   } catch (e) {
     showMsg("jadwal-message", "Gagal: " + e.message);
   } finally {
+    runBtn.textContent = runLabel;
     btns.forEach(b => b.disabled = false);
   }
 }
@@ -1119,14 +1137,26 @@ async function validateScheduleOnly() {
 /* ----------------------------------------------------------- enrollment */
 let enrollCache = {courses: [], lecturers: [], groups: [], enrollments: [], assignments: []};
 
+/* Tokenized search: split the query on whitespace, every token must appear
+   somewhere in the row haystack (AND). One box can then match course, group,
+   or lecturer fields; multi-word queries narrow instead of broaden. */
+function matchSearch(q, ...parts) {
+  const tokens = String(q ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const hay = parts.map(p => String(p ?? "")).join(" ").toLowerCase();
+  return tokens.every(t => hay.includes(t));
+}
+
 function renderEnrollGrid(filter = "") {
   const grid = $("enroll-grid");
-  const q = filter.toLowerCase();
+  // Enrollment rows search by course AND student group (id/program/cohort).
   const filteredEnroll = enrollCache.enrollments.filter(e =>
-    !q || e.course_name.toLowerCase().includes(q) || e.course_id.toLowerCase().includes(q)
+    matchSearch(filter, e.course_name, e.course_id, e.group_id, e.program,
+                e.cohort, `${e.program ?? ""}${e.cohort ?? ""}`)
   );
+  // Assignment rows search by course AND lecturer (id/name).
   const filteredAssign = enrollCache.assignments.filter(a =>
-    !q || a.course_name.toLowerCase().includes(q) || a.course_id.toLowerCase().includes(q)
+    matchSearch(filter, a.course_name, a.course_id, a.lecturer_id, a.lecturer_name)
   );
 
   grid.innerHTML = "";
@@ -1134,35 +1164,32 @@ function renderEnrollGrid(filter = "") {
   grid.style.gridTemplateColumns = "repeat(2, 1fr)";
   grid.style.gap = "1rem";
 
-  // Enrollments panel
   const enrollPanel = document.createElement("div");
   enrollPanel.className = "panel";
   enrollPanel.innerHTML =
     `<div class="panel-head"><h2>Peserta Mata Kuliah</h2>` +
     `<span class="hint">${filteredEnroll.length} baris · <button class="add" id="add-enroll" type="button">Tambah</button></span></div>` +
     `<table><thead><tr><th>Mata Kuliah</th><th>Kelompok</th><th></th></tr></thead><tbody>` +
-    filteredEnroll.map(e => `<tr>` +
+    (filteredEnroll.length ? filteredEnroll.map(e => `<tr>` +
       `<td>${esc(e.course_name)} <span class="mono">(${esc(e.course_id)})</span></td>` +
       `<td>${e.group_id ? `${esc(e.program)}${esc(e.cohort)} <span class="mono">(${esc(e.group_id)})</span>` : "–"}</td>` +
       `<td><button class="btn" data-del-enroll="${esc(e.course_id)}/${esc(e.group_id || '')}" type="button">×</button></td>` +
-    `</tr>`).join("") + `</tbody></table>`;
+    `</tr>`).join("") : `<tr><td colspan="3">Tidak ada hasil untuk pencarian ini — ubah kata kunci, atau klik Tambah untuk enrollment baru</td></tr>`) + `</tbody></table>`;
   grid.appendChild(enrollPanel);
 
-  // Assignments panel
   const assignPanel = document.createElement("div");
   assignPanel.className = "panel";
   assignPanel.innerHTML =
     `<div class="panel-head"><h2>Penugasan Dosen</h2>` +
     `<span class="hint">${filteredAssign.length} baris · <button class="add" id="add-assign" type="button">Tambah</button></span></div>` +
     `<table><thead><tr><th>Mata Kuliah</th><th>Dosen</th><th></th></tr></thead><tbody>` +
-    filteredAssign.map(a => `<tr>` +
+    (filteredAssign.length ? filteredAssign.map(a => `<tr>` +
       `<td>${esc(a.course_name)} <span class="mono">(${esc(a.course_id)})</span></td>` +
       `<td>${esc(a.lecturer_name)} <span class="mono">(${esc(a.lecturer_id)})</span></td>` +
       `<td><button class="btn" data-del-assign="${esc(a.course_id)}/${esc(a.lecturer_id)}" type="button">×</button></td>` +
-    `</tr>`).join("") + `</tbody></table>`;
+    `</tr>`).join("") : `<tr><td colspan="3">Tidak ada hasil untuk pencarian ini — ubah kata kunci, atau klik Tambah untuk penugasan baru</td></tr>`) + `</tbody></table>`;
   grid.appendChild(assignPanel);
 
-  // Add event handlers
   $("add-enroll").addEventListener("click", () => openEnrollEditor());
   $("add-assign").addEventListener("click", () => openAssignEditor());
   enrollPanel.addEventListener("click", async e => {
