@@ -1,9 +1,7 @@
 """SQLite data layer (Phase 4).
 
-Schema mirrors data/*.json (ARCHITECTURE.md §3.5). JSON files stay the seed
-source: seed_from_json() runs DataValidator first, wipes the tables, then
-inserts — array columns (student_groups, lecturer_ids, availability) are
-split into join rows.
+The DB is the source of truth: seed it with `python seed.py`, read it with
+load_scheduler_data() (joining split rows back into dataclass lists).
 """
 import json
 import sqlite3
@@ -16,7 +14,6 @@ from .models import (
 )
 
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "skelas.db"
-DEFAULT_DATA = Path(__file__).resolve().parent.parent / "data"
 
 VALID_ROOM_TYPES = ("CLASSROOM", "COMPUTER_LAB", "LOGISTICS_LAB")
 VALID_DAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY")
@@ -157,92 +154,6 @@ def _migrate_dropped(conn: sqlite3.Connection) -> None:
 
 
 # ---------------------------------------------------------------- migration
-
-def seed_from_json(conn: sqlite3.Connection,
-                   data_dir=DEFAULT_DATA) -> Dict[str, int]:
-    """Wipe all tables and load data/*.json (validated first)."""
-    from .validation.validator import DataValidator
-
-    ok, errors, _ = DataValidator(str(data_dir)).validate_all()
-    if not ok:
-        raise ValueError("Data tidak valid:\n- " + "\n- ".join(errors))
-
-    def load(name):
-        return json.loads((Path(data_dir) / name).read_text(encoding="utf-8"))
-
-    courses = load("courses.json")
-    groups = load("student_groups.json")
-    lecturers = load("lecturers.json")
-    rooms = load("rooms.json")
-    slots = load("time_slots.json")
-
-    # One row per (course, group) in JSON order; JSON allows courses with an
-    # empty student_groups list, so those become a (course, NULL) marker row
-    # (plain JOINs ignore NULL, load_scheduler_data reads it as an empty list).
-    enroll_rows = []
-    for e in load("course_enrollments.json"):
-        if not e["student_groups"]:
-            enroll_rows.append((e["course_id"], None))
-        for g in dict.fromkeys(e["student_groups"]):
-            enroll_rows.append((e["course_id"], g))
-
-    assign_rows = []
-    for row in load("teaching_assignments.json"):
-        ids = row.get("lecturer_ids") or (
-            [row.get("lecturer_id")] if row.get("lecturer_id") else [])
-        for lid in dict.fromkeys(ids):
-            assign_rows.append(
-                (row["course_id"], lid, 1 if row.get("needs_review") else 0))
-
-    avail_rows = list(dict.fromkeys(
-        (la["lecturer_id"], day, slot)
-        for la in load("lecturer_availability.json")
-        for day, slots in la["availability"].items()
-        for slot in slots))
-
-    with conn:
-        for table in ("schedule_dropped", "schedule_entries", "schedules",
-                      "course_enrollments", "teaching_assignments",
-                      "lecturer_availability", "courses", "student_groups",
-                      "lecturers", "rooms", "time_slots"):
-            conn.execute(f"DELETE FROM {table}")
-
-        conn.executemany(
-            "INSERT INTO courses VALUES (:id, :code, :name, "
-            ":curriculum_semester, :credits, :room_type_required)", courses)
-        conn.executemany(
-            "INSERT INTO student_groups VALUES (:id, :program, :cohort, :semester)",
-            groups)
-        conn.executemany("INSERT INTO lecturers VALUES (:id, :name)", lecturers)
-        conn.executemany(
-            "INSERT INTO rooms VALUES (:id, :name, :type, :capacity)", rooms)
-        conn.executemany(
-            "INSERT INTO time_slots VALUES (:slot, :start, :end)", slots)
-        conn.executemany(
-            "INSERT INTO course_enrollments VALUES (?, ?)", enroll_rows)
-        conn.executemany(
-            "INSERT INTO teaching_assignments VALUES (?, ?, ?)", assign_rows)
-        conn.executemany(
-            "INSERT INTO lecturer_availability VALUES (?, ?, ?)", avail_rows)
-
-    # sanity: split rows survived intact
-    counts = {t: _count(conn, t) for t in
-              ("courses", "student_groups", "lecturers", "rooms", "time_slots",
-               "course_enrollments", "teaching_assignments",
-               "lecturer_availability")}
-    expected = {
-        "courses": len(courses), "student_groups": len(groups),
-        "lecturers": len(lecturers), "rooms": len(rooms),
-        "time_slots": len(slots), "course_enrollments": len(enroll_rows),
-        "teaching_assignments": len(assign_rows),
-        "lecturer_availability": len(avail_rows),
-    }
-    mismatch = {t: (expected[t], counts[t]) for t in expected
-                if expected[t] != counts[t]}
-    if mismatch:
-        raise RuntimeError(f"Migrasi tidak konsisten (expected, actual): {mismatch}")
-    return counts
-
 
 def _count(conn, table: str) -> int:
     return conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]

@@ -1,7 +1,7 @@
 """FastAPI app for the scheduling system (Phase 4, TASKS.md 4.3-4.5).
 
 Run: uvicorn main:app --reload
-Data lives in skelas.db (SQLite); seeded from data/ on first request.
+Data lives in skelas.db (SQLite); seed it with `python seed.py` before first run.
 """
 import io
 import sqlite3
@@ -21,8 +21,6 @@ app = FastAPI(title="Skelas — Class Schedule Scheduler")
 
 def get_conn():
     conn = db.connect()
-    if db._count(conn, "courses") == 0:
-        db.seed_from_json(conn)  # first request seeds from data/
     try:
         yield conn
     finally:

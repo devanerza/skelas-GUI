@@ -18,7 +18,7 @@ from src.data_loader import SchedulerData
 from src.scheduler import CourseScheduler
 from src.utils import generate_consecutive_blocks, slots_overlap
 
-# Default 9 daily slots (matches data/time_slots.json)
+# Default 9 daily slots (fixture matches the DB's time_slots table)
 DEFAULT_SLOTS = [
     {"slot": 1, "start": "08:15", "end": "09:00"},
     {"slot": 2, "start": "09:00", "end": "09:45"},
@@ -440,7 +440,7 @@ class TestDiagnosisCard(unittest.TestCase):
         self.assertEqual(result.status, "PARTIAL")
         card = next(c for c in result.dropped if c["course_id"] == "C1")
         self.assertIn("LOGISTICS_LAB", card["reason"])
-        self.assertIn("data/rooms.json", card["suggestion"])
+        self.assertIn("tab Data web", card["suggestion"])
 
     def test_suggestion_names_occupying_course(self):
         # D001 teaches 6 courses but is only available MONDAY slots 1-3,

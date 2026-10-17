@@ -6,7 +6,7 @@ Re-checks a generated schedule against ALL hard constraints using pure
 Python only — never trusts the solver.
 
 Usage:
-    python validate_schedule.py schedule.json [--data data]
+    python validate_schedule.py schedule.json
 """
 import json
 import sys
@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+from src import db
 from src.data_loader import SchedulerData
 from src.utils import slots_overlap
 
@@ -200,15 +201,12 @@ def main(argv) -> int:
         return 2
 
     schedule_path = Path(argv[1])
-    data_dir = "data"
-    if "--data" in argv:
-        data_dir = argv[argv.index("--data") + 1]
 
     if not schedule_path.exists():
         print(f"Schedule file not found: {schedule_path}")
         return 2
 
-    data = SchedulerData(data_dir)
+    data = SchedulerData(conn=db.connect())
     schedule = json.loads(schedule_path.read_text(encoding="utf-8"))
 
     print(f"Validating {len(schedule)} entries against {len(data.courses)} "

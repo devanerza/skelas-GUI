@@ -5,9 +5,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from src import db
 from src.data_loader import SchedulerData
 from src.scheduler import CourseScheduler
-
 
 def main():
     print("=" * 60)
@@ -15,9 +15,9 @@ def main():
     print("=" * 60)
     print()
     
-    print("Memuat data...")
+    print("Memuat data dari DB...")
     try:
-        data = SchedulerData("data")
+        data = SchedulerData(conn=db.connect())
         print(f"✓ {len(data.courses)} mata kuliah")
         print(f"✓ {len(data.lecturers)} dosen")
         print(f"✓ {len(data.rooms)} ruangan")
@@ -32,7 +32,7 @@ def main():
 
     flagged = [ta for ta in data.teaching_assignments if ta.needs_review]
     if flagged:
-        print("\n⚠ Penugasan ditandai perlu ditinjau (edit data/teaching_assignments.json):")
+        print("\n⚠ Penugasan ditandai perlu ditinjau (edit di tab Data web):")
         for ta in flagged:
             course = data.course_dict.get(ta.course_id)
             name = course.name if course else ta.course_id

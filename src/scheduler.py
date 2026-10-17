@@ -152,7 +152,7 @@ class CourseScheduler:
         if not compatible:
             card['reason'] = (f"Tidak ada ruangan bertipe "
                               f"{course.room_type_required}")
-            card['suggestion'] = "Tambahkan ruangan di data/rooms.json"
+            card['suggestion'] = "Tambahkan ruangan di tab Data web"
             return card
 
         options = [
@@ -167,8 +167,8 @@ class CourseScheduler:
             card['reason'] = (f"Ketersediaan {name} tidak menyisakan blok "
                               f"{course.credits} SKS")
             card['suggestion'] = (
-                "Perluas data/lecturer_availability.json atau ganti dosen "
-                "di data/teaching_assignments.json")
+                "Perluas ketersediaan dosen atau ganti dosen "
+                "di tab Penugasan Dosen web")
             return card
 
         blockers = []
@@ -180,8 +180,8 @@ class CourseScheduler:
                 name = self.data.lecturer_dict[lecturer_id].name
                 blockers.append((
                     f"Dosen {name} sudah penuh di semua slot valid",
-                    "Alihkan satu mata kuliah di data/teaching_assignments.json "
-                    "atau longgarkan data/lecturer_availability.json"))
+                    "Alihkan satu mata kuliah di tab Penugasan Dosen "
+                    "atau longgarkan ketersediaan dosen"))
 
         for group in groups:
             occupied = [e for e in scheduled
@@ -192,7 +192,7 @@ class CourseScheduler:
                     f"Kelompok {group} tidak punya jendela bebas "
                     f"{course.credits} SKS tersisa minggu ini",
                     "Pindahkan satu mata kuliah kelompok ini di "
-                    "data/course_enrollments.json"))
+                    "tab Enrollment web"))
 
         room_free = any(
             any(self._slots_free(d, b,
@@ -203,7 +203,7 @@ class CourseScheduler:
             blockers.append((
                 f"Semua ruangan tipe {course.room_type_required} terblokir "
                 "di setiap slot valid",
-                "Tambah ruangan di data/rooms.json"))
+                "Tambah ruangan di tab Data web"))
 
         if blockers:
             card['reason'] = "Blokir: " + "; ".join(t for t, _ in blockers)
@@ -214,8 +214,8 @@ class CourseScheduler:
                 f"bersamaan — hanya {len(options)} opsi (hari, blok) valid "
                 "tersisa")
             card['suggestion'] = (
-                "Alihkan satu tugas di data/teaching_assignments.json atau "
-                "longgarkan ketersediaan di data/lecturer_availability.json")
+                "Alihkan satu tugas di tab Penugasan Dosen atau "
+                "longgarkan ketersediaan dosen")
 
         concrete = self._suggest(course_id, options, scheduled)
         if concrete:
@@ -286,13 +286,13 @@ class CourseScheduler:
                     findings.append(
                         f"{course.name}: TIDAK ADA slot valid — ketersediaan dosen "
                         f"{lecturer_name} meniadakan semua blok {course.credits} SKS. "
-                        "Perbaiki: perluas data/lecturer_availability.json atau "
-                        "ganti dosen di data/teaching_assignments.json")
+                        "Perbaiki: perluas ketersediaan dosen atau "
+                        "ganti dosen di tab Penugasan Dosen web")
                 elif options <= 4:
                     findings.append(
                         f"{course.name}: hanya {options} opsi (hari, blok) valid dari "
                         f"ketersediaan dosen {lecturer_name} — risiko bentrok tinggi. "
-                        "Perbaiki: perluas data/lecturer_availability.json")
+                        "Perbaiki: perluas ketersediaan dosen")
 
         # 2. Beban dosen vs ketersediaan (cek statis, lalu probe solver)
         lecturer_courses = {}
@@ -312,15 +312,15 @@ class CourseScheduler:
                     f"Dosen {lecturer_name}: mengajar {load} SKS tapi hanya punya "
                     f"{free_slots} slot bebas ({len(availability)} hari) — mustahil "
                     "sudah sebelum ada bentrok. Perbaiki: perluas "
-                    "data/lecturer_availability.json atau alihkan satu mata kuliah "
-                    "di data/teaching_assignments.json")
+                    "ketersediaan dosen atau alihkan satu mata kuliah "
+                    "di tab Penugasan Dosen web")
             elif self._probe_lecturer_fit(courses, availability):
                 findings.append(
                     f"Dosen {lecturer_name}: {load} SKS dalam {free_slots} slot bebas "
                     "tidak bisa disusun sebagai blok berturut-turut — terbukti tidak "
                     "feasible sendirian. Perbaiki: perluas "
-                    "data/lecturer_availability.json atau alihkan satu mata kuliah "
-                    "di data/teaching_assignments.json")
+                    "ketersediaan dosen atau alihkan satu mata kuliah "
+                    "di tab Penugasan Dosen web")
 
         # 3. Beban kelompok mahasiswa
         group_load = {}
@@ -332,7 +332,7 @@ class CourseScheduler:
                 findings.append(
                     f"Kelompok {group}: {load} SKS dari {week_slots} slot mingguan — "
                     "sisa ruang sangat sempit untuk bentrok. Perbaiki: pindahkan satu "
-                    "mata kuliah ke kelompok lain di data/course_enrollments.json")
+                    "mata kuliah ke kelompok lain di tab Enrollment web")
 
         # 4. Kapasitas ruangan
         type_demand = {}
@@ -345,26 +345,26 @@ class CourseScheduler:
             if not rooms:
                 findings.append(
                     f"Tidak ada ruangan bertipe {room_type}. "
-                    "Perbaiki: tambahkan di data/rooms.json")
+                    "Perbaiki: tambahkan ruangan di tab Data web")
             elif demand > capacity:
                 findings.append(
                     f"Ruangan [{room_type}]: permintaan {demand} SKS MELEBIHI "
                     f"kapasitas {capacity} slot ({len(rooms)} ruangan). Perbaiki: "
-                    "tambah ruangan di data/rooms.json atau longgarkan "
-                    "room_type_required di data/courses.json")
+                    "tambah ruangan di tab Data web atau longgarkan "
+                    "room_type_required di tab Data web")
             elif demand > capacity * 0.9:
                 findings.append(
                     f"Ruangan [{room_type}]: permintaan {demand} SKS vs kapasitas "
                     f"{capacity} slot ({len(rooms)} ruangan) — hampir penuh, "
                     "fragmentasi mudah membuatnya gagal. Perbaiki: tambah satu "
-                    "ruangan di data/rooms.json")
+                    "ruangan di tab Data web")
 
         if not findings:
             findings.append(
                 "Tidak ada dosen, kelompok, atau ruangan yang melanggar batasan "
                 "sendirian — bentrok berasal dari kombinasinya. Uji satu per satu: "
-                "longgarkan seluruh ketersediaan di data/lecturer_availability.json "
-                "(atau kosongkan room_type_required di data/courses.json), jalankan "
+                "longgarkan seluruh ketersediaan dosen "
+                "(atau kosongkan room_type_required pada mata kuliah), jalankan "
                 "ulang, dan lihat perubahan mana yang membuatnya feasible.")
         return findings
 

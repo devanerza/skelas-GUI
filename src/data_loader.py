@@ -1,9 +1,10 @@
 """
 Data loader for scheduling system
 
-Two interchangeable sources (TASKS.md 4.2):
-    SchedulerData("data")          -> JSON files (default, test/seed source)
-    SchedulerData(conn=<sqlite3>)  -> SQL tables via src.db
+Two interchangeable sources:
+    SchedulerData(conn=<sqlite3>)  -> SQL tables via src.db (production path)
+    SchedulerData(<dir>)           -> JSON files (test/bench fixture path; the
+                                      project's data/ directory no longer exists)
 Engine and validators only ever read through the lookup maps below, so the
 source swap leaves CourseScheduler untouched.
 """
@@ -13,7 +14,7 @@ from typing import Dict, List, Optional
 
 
 class SchedulerData:
-    def __init__(self, data_dir: str = "data", conn=None):
+    def __init__(self, data_dir: str = "", conn=None):
         if conn is not None:
             from .db import load_scheduler_data
             d = load_scheduler_data(conn)
