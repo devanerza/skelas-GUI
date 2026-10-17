@@ -4,6 +4,7 @@ Run: uvicorn main:app --reload
 Data lives in skelas.db (SQLite); seeded from data/ on first request.
 """
 import io
+import sqlite3
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -115,22 +116,6 @@ def validate_latest(conn=Depends(get_conn)):
     ok = _silent(validator.validate)
     return {"run_id": latest["id"], "valid": ok, "errors": validator.errors}
 
-
-@app.get("/courses")
-def courses_list(conn=Depends(get_conn)):
-    return db.list_entities(conn, "courses")
-
-@app.get("/lecturers")
-def lecturers_list(conn=Depends(get_conn)):
-    return db.list_entities(conn, "lecturers")
-
-@app.get("/rooms")
-def rooms_list(conn=Depends(get_conn)):
-    return db.list_entities(conn, "rooms")
-
-@app.get("/student-groups")
-def groups_list(conn=Depends(get_conn)):
-    return db.list_entities(conn, "student_groups")
 
 @app.get("/lecturers/{lecturer_id}/availability")
 def get_lecturer_availability(lecturer_id: str, conn=Depends(get_conn)):
