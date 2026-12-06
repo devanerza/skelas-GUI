@@ -8,8 +8,11 @@ Python only — never trusts the solver.
 Usage:
     python validate_schedule.py schedule.json
 """
+import io
 import json
+import re
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -31,10 +34,31 @@ class ScheduleValidator:
         self.data = data
         self.schedule = schedule
         self.dropped_ids = {d["course_id"] for d in (dropped or [])}
-        self.errors: list[str] = []
+        self.findings: list[dict] = []
+        # ponytail: course_ids inferred from messages; pass IDs explicitly if codes collide.
+        self._code_ids = {
+            re.compile(rf"(?<![A-Za-z0-9]){re.escape(c.code)}(?![A-Za-z0-9])"): c.id
+            for c in data.courses
+        }
+
+    @property
+    def errors(self) -> list[str]:
+        return [f"[{f['kind']}] {f['message']}" for f in self.findings]
+
+    def conflicts(self) -> list[dict]:
+        """Structured result of the same hard-constraint checks."""
+        self.findings.clear()
+        with redirect_stdout(io.StringIO()):
+            self.validate()
+        return self.findings
 
     def fail(self, check: str, msg: str):
-        self.errors.append(f"[{check}] {msg}")
+        self.findings.append({
+            "kind": check,
+            "message": msg,
+            "course_ids": [cid for pattern, cid in self._code_ids.items()
+                           if pattern.search(msg)],
+        })
 
     def _overlapping_pairs(self, key_of) -> list:
         """Yield (entry, entry) pairs sharing key_of() and overlapping in time."""

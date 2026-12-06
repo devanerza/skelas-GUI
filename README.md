@@ -19,18 +19,111 @@ Full details in [PRD.md](PRD.md), execution plan in [TASKS.md](TASKS.md).
 
 ---
 
-## Usage
+## Menjalankan di Web (lokal)
+
+Aplikasi web = FastAPI (`main.py`) + UI vanilla-JS (`static/index.html`).
+Tidak ada build step, tidak perlu Node/npm. Butuh Python 3.10+ (dikembangkan
+dengan 3.12).
+
+### 1. Install dependency (sekali)
+
+```bash
+# dari folder skelas
+python -m venv .venv
+
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+Isinya hanya 3 paket: `fastapi`, `uvicorn[standard]`, `ortools`.
+
+### 2. Isi database (wajib untuk clone baru)
+
+`skelas.db` **tidak ikut ke git** (ada di `.gitignore`), jadi database harus
+dibuat dulu:
+
+```bash
+python seed.py
+```
+
+Sukses jika muncul `✓ Database seeded` — isinya 58 mata kuliah, 20 dosen,
+10 kelompok mahasiswa, 5 ruang, dan 9 time slot. `seed.py` **menimpa semua
+tabel data**; jalankan lagi hanya jika ingin kembali ke data awal (perubahan
+lewat tab Data akan hilang).
+
+> Windows: jika `python seed.py` berakhir dengan
+> `UnicodeEncodeError: 'charmap' codec can't encode character '\u2713'`,
+> itu cuma error saat mencetak tanda ✓ (data sudah tersimpan). Aktifkan UTF-8:
+> ```powershell
+> $env:PYTHONIOENCODING = "utf-8"; python seed.py
+> ```
+> Jika `Activate.ps1` ditolak oleh execution policy:
+> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+
+### 3. Nyalakan server
+
+```bash
+uvicorn main:app --reload
+```
+
+Lalu buka di browser:
+
+| URL | Fungsi |
+|---|---|
+| http://127.0.0.1:8000/ | Dashboard (tab Jadwal, Enrollment, Data, Diagnosa) |
+| http://127.0.0.1:8000/docs | Swagger UI — daftar & pencoba semua endpoint API |
+
+`--reload` membuat server restart otomatis saat file Python diubah; hapus
+flag ini untuk menjalankan tanpa mode development. Ganti port dengan
+`--port 8001` jika 8000 sudah dipakai proses lain.
+
+### 4. Alur pertama kali
+
+1. Buka `http://127.0.0.1:8000/` → tab **Jadwal** → klik **Susun jadwal**.
+   Ini memanggil `POST /schedule/run` (solver CP-SAT, batas 30 detik) dan
+   menyimpan hasilnya ke SQLite.
+2. Klik **Validasi** → `POST /schedule/validate` — validator independen
+   mengecek ulang jadwal (tidak mempercayakan output solver).
+3. Tab **Enrollment** mengelola relasi MK↔kelompok dan MK↔dosen, tab **Data**
+   untuk CRUD + editor availability dosen, tab **Diagnosa** berisi kartu
+   mata kuliah yang dilewati beserta saran perbaikannya.
+4. Sebelum jadwal dibuat, `GET /schedule/latest` akan mengembalikan 404
+   `Belum ada jadwal tersimpan` — itu normal, klik **Susun jadwal** dulu.
+
+### Troubleshooting cepat
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| `GET /schedule/latest` 404 | belum ada run tersimpan | klik **Susun jadwal** |
+| `GET /courses` mengembalikan `[]` | DB belum di-seed | `python seed.py` |
+| `ModuleNotFoundError: fastapi / uvicorn / ortools` | venv belum aktif / dependency belum install | aktifkan venv, lalu `pip install -r requirements.txt` |
+| `[Errno 10048] address already in use` | port 8000 dipakai | `uvicorn main:app --reload --port 8001` |
+| Tampilan tidak berubah setelah edit file | cache browser | hard refresh (Ctrl+F5) |
+
+Endpoint lain: `GET /courses`, `/lecturers`, `/rooms`, `/student-groups`,
+`/enrollments`, `/assignments`, `/diagnose`. Detail lengkap ada di Swagger.
+
+---
+
+## Usage (CLI)
 
 ```bash
 pip install -r requirements.txt
 
-python validate.py            # validate input data
-python run_scheduler.py       # generate schedule → schedule.json
+python seed.py                              # siapkan skelas.db (sekali)
+python run_scheduler.py                     # generate schedule → schedule.json
 python validate_schedule.py schedule.json   # independent validation
 
-python -m unittest tests.test_scheduler      # 15 unit tests
-python tests/benchmark.py                    # benchmark 10/25/50/80 courses
+python -m unittest tests.test_scheduler     # unit tests
+python tests/benchmark.py                   # benchmark 10/25/50/80 courses
 ```
+
+`validate.py` dan input JSON `data/` tidak lagi dipakai sejak migrasi ke
+SQLite (commit `c32f361`); `skelas.db` sekarang satu-satunya sumber data.
 
 Console output (progress, schedule, diagnosis) is in Bahasa Indonesia;
 status values (`FEASIBLE` / `PARTIAL` / `INFEASIBLE`) stay in English
@@ -41,15 +134,33 @@ because code and tests depend on them.
 ## Dashboard / UI
 
 Static vanilla-JS GUI in `static/index.html`, mounted by [main.py](main.py) —
-no build step. Run the API and open the app:
+no build step. Cara menjalankan: lihat [Menjalankan di Web (lokal)](#menjalankan-di-web-lokal).
 
-```bash
-uvicorn main:app --reload     # http://127.0.0.1:8000
-```
+Four tabs: **Jadwal** (run scheduler, weekly board, conflict status),
+**Enrollment** (course↔group and course↔lecturer relationships), **Data**
+(CRUD + lecturer availability editor), **Diagnosa** (conflict cards and
+dropped-course cards + suggestions).
 
-Four tabs: **Jadwal** (run scheduler, weekly board, validate), **Enrollment**
-(course↔group and course↔lecturer relationships), **Data** (CRUD + lecturer
-availability editor), **Diagnosa** (dropped-course cards + suggestions).
+### Drag-swap blok jadwal
+
+Blok di tab Jadwal bisa ditarik ke blok lain untuk menukar **ruang, hari, slot,
+dan jam** sekaligus, termasuk swap dengan jumlah SKS berbeda. Blok juga bisa
+ditarik ke **cell mana pun** untuk dipindah ke hari/ruang/slot itu. Perubahan
+selalu tersimpan, tanpa penolakan bentrok saat drop.
+
+Bentrok dihitung setelahnya oleh `GET /diagnose`, memakai
+`ScheduleValidator.conflicts()` untuk semua hard constraint (dosen, ruang,
+kelompok, availability, tipe ruang, SKS, hari/slot). Section **Bentrok** di tab
+Diagnosa kosong saat jadwal bebas bentrok. Kartu mata kuliah dilewati tetap
+tampil di bawahnya. Stat **Bentrok** di tab Jadwal menampilkan `Ada bentrok`
+atau `Bebas bentrok`. Toast setelah drop memuat jumlah bentrok, merah jika ada
+bentrok.
+
+Menjalankan **Susun jadwal** mengembalikan jadwal ke hasil solver; perubahan
+manual tidak dikunci sebagai preferensi permanen.
+
+Keyboard: tab ke blok, tekan Enter/Space untuk memilih, lalu Enter/Space pada
+blok kedua (tukar) atau pada cell tujuan (pindah). Escape membatalkan.
 
 ### Enrollment search — by lecturer & student group
 
@@ -72,21 +183,22 @@ empty results render a `Tidak ada hasil` row. Spec: [PRD.md §23](PRD.md).
 ## Structure
 
 ```
-├── data/                  # 8 JSON files (courses, lecturers, rooms, etc.)
 ├── src/
 │   ├── models/            # dataclass per entity
-│   ├── validation/        # input data validator
 │   ├── data_loader.py     # load + lookup maps
+│   ├── db.py              # SQLite layer (skelas.db — source of truth)
 │   ├── scheduler.py       # CP-SAT engine
 │   └── utils.py           # consecutive slot block generator
 ├── main.py                # FastAPI app + API routes
-├── static/index.html      # Phase 5 GUI (tabs, CRUD, enrollment search)
+├── static/index.html      # dashboard (tabs, CRUD, enrollment search)
+├── seed.py                # isi skelas.db dari data awal (wajib di clone baru)
 ├── tests/
-│   ├── test_scheduler.py  # 15 unit tests
+│   ├── test_scheduler.py  # unit tests (17)
+│   ├── test_db.py         # unit tests untuk lapisan SQLite
+│   ├── api_smoke.py       # smoke test endpoint API
 │   ├── benchmark.py       # deterministic benchmark
 │   └── diagnose_bench.py  # capacity check when INFEASIBLE
 ├── run_scheduler.py       # scheduler CLI
-├── validate.py            # data validation CLI
 └── validate_schedule.py   # schedule validation CLI (independent)
 ```
 
@@ -271,7 +383,7 @@ the solver keeps optimizing the objective, not because feasibility is slow.
 
 ## Testing
 
-**15 unit tests** (`tests/test_scheduler.py`) — all pass:
+**17 unit tests** (`tests/test_scheduler.py`) — all pass:
 
 - 3 conflicts (lecturer, room, student) + 2 negative cases (different groups
   MAY overlap)

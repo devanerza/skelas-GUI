@@ -379,9 +379,13 @@ Two separate paths (kept separate on purpose):
    the UI prints `MK-407 · 3 SKS · LAB · Ruang: ...` without joining other
    tables.
 
-**Contract:** `GET /diagnose` → `{run_id, status, items: List[dict]}`;
-`items` = the `dropped[]` cards when PARTIAL, or `[{"finding": str}]`
-(full-model `diagnose()`) when INFEASIBLE/UNKNOWN. CLI prints the same
+**Contract:** `GET /diagnose` → `{run_id, status, items: List[dict],
+conflicts: List[dict]}`; `items` = the `dropped[]` cards when PARTIAL, or
+`[{"finding": str}]` (full-model `diagnose()`) when INFEASIBLE/UNKNOWN.
+`conflicts` = `ScheduleValidator.conflicts()` on the latest schedule:
+`{kind, message, course_ids}` per hard-constraint violation. Drag edits
+via `/schedule/swap` and `/schedule/move` always persist; diagnosis reports
+conflicts afterwards instead of rejecting the edit. CLI prints the same
 cards (metadata line + `Alasan:` + `Saran:`).
 
 The full-model `diagnose()` findings (entity-level, when no schedule

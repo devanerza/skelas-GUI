@@ -641,14 +641,38 @@ filtered total. Spec: [PRD.md §23](PRD.md).
 
 **Commit point**: `feat: search enrollment tab by lecturer and student group`
 
+### 5.2 Bebas drag + diagnosis bentrok
+
+**Done.** Rencana dan hasil implementasi:
+
+- Drag/drop tidak lagi memblokir. `/schedule/swap` dan `/schedule/move`
+  selalu menyimpan perubahan, termasuk swap SKS beda dan overlap.
+- `POST /schedule/check`, highlight hijau/merah, dan penolakan saat drop
+  dihapus. Highlight kuning hanya menandai target.
+- `ScheduleValidator.conflicts()` mengembalikan
+  `{kind, message, course_ids}` untuk semua hard constraint. `errors`
+  tetap berupa string untuk CLI dan `/schedule/validate`.
+- `GET /diagnose` → `{run_id, status, items, conflicts}`. `items` tetap
+  kartu dilewati atau findings solver. UI menambah section **Bentrok**,
+  kosong saat `conflicts == []`, kartu dilewati tetap tampil.
+- Stat `Validasi` diganti `Bentrok`, nilainya `Ada bentrok` atau
+  `Bebas bentrok`, sumbernya `/diagnose`. Toast setelah drop memuat
+  jumlah bentrok.
+- Keyboard: semua cell jadi target pindah, tanpa filter slot kosong.
+  `Susun jadwal` tetap mengembalikan hasil solver, edit manual tidak
+  dikunci sebagai preferensi permanen.
+- Test: `python tests/test_conflicts.py`.
+
+**Commit point**: `feat: allow free schedule drag with conflict diagnosis`
+
 ---
 
 ## Current Status
 
 **Phase**: Phase 1-4 complete (data modeling, CP-SAT engine, testing,
 database & API). Phase 5 in progress (static GUI: tabs, CRUD, enrollment
-search).
-**Next**: finish Phase 5 — richer schedule visualization, remaining polish.
+search, free drag with conflict diagnosis).
+**Next**: finish Phase 5, remaining polish.
 
 ---
 

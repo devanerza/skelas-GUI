@@ -347,6 +347,22 @@ def _check_fk(conn, table: str, pk: str, label: str) -> List[str]:
 
 # ------------------------------------------------------- schedule results
 
+def _insert_schedule_entries(conn, schedule_id: int, schedule: List[dict]):
+    conn.executemany(
+        "INSERT INTO schedule_entries (schedule_id, course_id, "
+        "course_code, course_name, lecturer, lecturer_ids, "
+        "student_groups, room, day, start_slot, end_slot, time) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [(schedule_id, e.get("course_id", ""), e.get("course_code", ""),
+          e.get("course_name", ""), e.get("lecturer") or "",
+          json.dumps(e.get("lecturer_ids") or []),
+          json.dumps(e.get("student_groups") or []),
+          e.get("room", ""), e.get("day", ""),
+          e.get("start_slot"), e.get("end_slot"), e.get("time", ""))
+         for e in schedule],
+    )
+
+
 def save_run(conn, result) -> int:
     """Persist a ScheduleResult; returns the schedules.id."""
     with conn:
@@ -354,18 +370,7 @@ def save_run(conn, result) -> int:
             "INSERT INTO schedules (status, solve_time, message) VALUES (?, ?, ?)",
             (result.status, float(result.solve_time), result.message or ""))
         run_id = cur.lastrowid
-        for e in result.schedule:
-            conn.execute(
-                "INSERT INTO schedule_entries (schedule_id, course_id, "
-                "course_code, course_name, lecturer, lecturer_ids, "
-                "student_groups, room, day, start_slot, end_slot, time) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (run_id, e.get("course_id", ""), e.get("course_code", ""),
-                 e.get("course_name", ""), e.get("lecturer") or "",
-                 json.dumps(e.get("lecturer_ids") or []),
-                 json.dumps(e.get("student_groups") or []),
-                 e.get("room", ""), e.get("day", ""),
-                 e.get("start_slot"), e.get("end_slot"), e.get("time", "")))
+        _insert_schedule_entries(conn, run_id, result.schedule)
         for d in (result.dropped or []):
             conn.execute(
                 "INSERT INTO schedule_dropped (schedule_id, course_id, "
@@ -380,6 +385,14 @@ def save_run(conn, result) -> int:
                  json.dumps(d.get("student_groups") or []),
                  d.get("reason", ""), d.get("suggestion", "")))
     return run_id
+
+
+def replace_schedule_entries(conn, schedule_id: int, schedule: List[dict]):
+    """Overwrite entries of an existing run with a manually edited schedule."""
+    with conn:
+        conn.execute("DELETE FROM schedule_entries WHERE schedule_id = ?",
+                     (schedule_id,))
+        _insert_schedule_entries(conn, schedule_id, schedule)
 
 
 def load_latest(conn) -> Optional[dict]:
